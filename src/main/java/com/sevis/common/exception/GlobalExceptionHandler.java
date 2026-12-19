@@ -50,6 +50,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneric(Exception ex) {
+        String type = ex.getClass().getName();
+        if (type.contains("OptimisticLock") || type.contains("StaleObjectState")) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(body(
+                    HttpStatus.CONFLICT.value(), "This record was changed by someone else. Reload and try again.", null));
+        }
         log.error("Unhandled exception: {}", ex.getMessage(), ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(), "An unexpected error occurred", null));

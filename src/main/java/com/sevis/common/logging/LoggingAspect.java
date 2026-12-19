@@ -24,12 +24,19 @@ public class LoggingAspect {
         String method = pjp.getSignature().getName();
         long start = System.currentTimeMillis();
 
-        log.info("→ {}()", method);
+        log.debug("→ {}()", method);
 
         try {
             Object result = pjp.proceed();
-            log.info("← {}() completed in {}ms", method, System.currentTimeMillis() - start);
+            log.debug("← {}() completed in {}ms", method, System.currentTimeMillis() - start);
             return result;
+        } catch (org.springframework.web.server.ResponseStatusException ex) {
+            if (ex.getStatusCode().is5xxServerError()) {
+                log.error("✗ {}() threw {}: {}", method, ex.getClass().getSimpleName(), ex.getMessage(), ex);
+            } else {
+                log.debug("✗ {}() rejected: {}", method, ex.getMessage());
+            }
+            throw ex;
         } catch (Exception ex) {
             log.error("✗ {}() threw {}: {}", method, ex.getClass().getSimpleName(), ex.getMessage(), ex);
             throw ex;
